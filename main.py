@@ -1,9 +1,14 @@
 import os
 import time
 import pyautogui
+import logging
 from skimage.metrics import mean_squared_error
 from skimage.transform import resize
 from skimage.io import imread
+
+# some magic for logging
+logging.basicConfig(format='%(levelname)s:%(message)s', level=logging.DEBUG)
+logging.getLogger('PIL').setLevel(logging.WARNING)
 
 "99.99 - 100%: same cross_img"
 "< 93.70%: difference cross_img"
@@ -12,21 +17,20 @@ cross_button = {"x_coord": 1820, "y_coord": 35}
 start_button = {"x_coord": 1720, "y_coord": 930}
 again_button = {"x_coord": 1080, "y_coord": 930}
 
-average_loop_time = int(input("What is average loop time?(seconds): "))
+average_loop_time = int(input("What is average loop time?(in seconds): "))
 total_try = int(input("How many attempts?: "))
 
-def seek_difference():
+def compare_images():
 
+  # save current cross_img
   pyautogui.moveTo(cross_button["x_coord"], cross_button["y_coord"],  duration=0.2)
-  """pyautogui.screenshot(region = (x,y , 60, 60)).save("cross_img/" + "referense_cross_img" + ".png")"""
-
   pyautogui.screenshot(region = (cross_button["x_coord"], cross_button["y_coord"], 60, 60)).save("cross_img/" + "current_cross_img.png")
 
   # open and convert images
   img_ref = imread("cross_img/" + "referense_cross_img.png", as_gray=True)
   img_curr = imread("cross_img/" + "current_cross_img.png", as_gray=True)
 
-  # convert images
+  # convert images/resize images
   img_ref_resized = resize(img_ref, (512, 512), anti_aliasing=True)
   img_curr_resized = resize(img_curr, (512, 512), anti_aliasing=True)
 
@@ -34,10 +38,8 @@ def seek_difference():
   mse = mean_squared_error(img_ref_resized, img_curr_resized)
   max_possible_mse = 1.0 
   similarity_percentage = toFixed((1 - (mse / max_possible_mse)) * 100, 3)
-
-  """ print(similarity_percentage) """
-  """ logging.info(" " + str(similarity_percentage)) """
   
+  # define similarity
   if similarity_percentage > 94:
     return False
   else:
@@ -64,9 +66,10 @@ def start_raid(total_try):
   pyautogui.click()
 
   while total_try > 0:
+    logging.info(f" current attempt is: {total_try} ")
     remove_image()
     time.sleep(average_loop_time)
-    diff_flag = seek_difference()
+    diff_flag = compare_images()
 
     if not diff_flag:
       time.sleep(1)
@@ -81,5 +84,4 @@ def start_raid(total_try):
     total_try -= 1
 
 start_raid(total_try)
-
-"total = 33 heroes"
+print("You're characters feeling stronger!")
